@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IA Arena</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #0f172a;
+      --panel-bg: rgba(30, 41, 59, 0.7);
+      --accent-primary: #3b82f6;
+      --accent-secondary: #8b5cf6;
+      --text-main: #f1f5f9;
+      --text-dim: #94a3b8;
+      --border-color: rgba(255, 255, 255, 0.1);
+      --glass-bg: rgba(255, 255, 255, 0.05);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      font-family: 'Outfit', sans-serif;
+      background: var(--bg-dark);
+      background-image:
+        radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.1) 0, transparent 50%),
+        radial-gradient(at 100% 100%, rgba(139, 92, 246, 0.1) 0, transparent 50%);
+      color: var(--text-main);
+      overflow: hidden;
+    }
+
+    #frames-container {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      flex: 1;
+      gap: 6px;
+      padding: 6px;
+      background: transparent;
+      overflow: hidden;
+    }
+
+    #frames-container[data-layout="3"] {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    #frames-container[data-layout="4"] {
+      grid-template-columns: repeat(2, 1fr);
+      grid-template-rows: repeat(2, 1fr);
+    }
+
+    .frame-wrapper {
+      display: flex;
+      flex-direction: column;
+      background: var(--panel-bg);
+      backdrop-filter: blur(8px);
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border-color);
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    }
+
+    /* Ocultar frames extra según el layout */
+    #frames-container[data-layout="2"] .extra-frame {
+      display: none;
+    }
+
+    #frames-container[data-layout="3"] .extra-frame[data-frame-index="4"] {
+      display: none;
+    }
+
+    .frame-wrapper:hover {
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .frame-header {
+      padding: 6px 12px;
+      background: var(--glass-bg);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    /* Layout Buttons */
+    .layout-controls {
+      display: flex;
+      gap: 4px;
+      padding: 4px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 10px;
+      border: 1px solid var(--border-color);
+    }
+
+    .layout-btn {
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      background: transparent;
+      color: var(--text-dim);
+      border-radius: 8px;
+      border: 1px solid transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .layout-btn:hover {
+      background: rgba(255, 255, 255, 0.05);
+      color: white;
+    }
+
+    .layout-btn.active {
+      background: rgba(59, 130, 246, 0.2);
+      color: var(--accent-primary);
+      border-color: rgba(59, 130, 246, 0.3);
+    }
+
+    .layout-btn .icon {
+      font-size: 16px;
+    }
+
+    .ai-selector {
+      background: transparent;
+      color: var(--text-main);
+      border: 1px solid transparent;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      outline: none;
+      padding: 2px 4px;
+      border-radius: 4px;
+      transition: all 0.2s;
+      flex: 1;
+    }
+
+    .ai-selector:hover {
+      background: rgba(255, 255, 255, 0.05);
+      border-color: var(--border-color);
+    }
+
+    .ai-selector option {
+      background: var(--bg-dark);
+      color: white;
+    }
+
+    .read-response-btn {
+      background: transparent;
+      border: 1px solid var(--border-color);
+      color: var(--text-dim);
+      border-radius: 6px;
+      padding: 2px 6px;
+      cursor: pointer;
+      font-size: 12px;
+      display: none;
+      /* Oculto por defecto */
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+      margin-left: 4px;
+    }
+
+    /* Clase para mostrar la lupa en modo debug */
+    body.debug-mode .read-response-btn {
+      display: flex;
+    }
+
+    #debug-toggle {
+      background: transparent;
+      border: 1px solid var(--border-color);
+      color: var(--text-dim);
+      font-size: 11px;
+      padding: 4px;
+      margin-top: 4px;
+      width: 100%;
+      opacity: 0.6;
+    }
+
+    #debug-toggle.active {
+      border-color: #f59e0b;
+      color: #f59e0b;
+      opacity: 1;
+    }
+
+    .read-response-btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: white;
+      border-color: var(--accent-primary);
+    }
+
+    .transfer-btn-container {
+      display: flex;
+      gap: 2px;
+      margin-left: 2px;
+    }
+
+    .transfer-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-color);
+      color: var(--text-dim);
+      border-radius: 4px;
+      padding: 0;
+      cursor: pointer;
+      font-size: 14px;
+      height: 24px;
+      width: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+      line-height: 1;
+    }
+
+    .transfer-btn:hover {
+      background: var(--accent-primary);
+      color: white;
+      border-color: var(--accent-primary);
+      transform: translateY(-1px);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .claude-dot {
+      background: #8b5cf6;
+    }
+
+    .gemini-dot {
+      background: #3b82f6;
+    }
+
+    iframe {
+      flex: 1;
+      border: none;
+      background: #f8fafc;
+    }
+
+    #controls {
+      padding: 10px 16px;
+      background: rgba(15, 23, 42, 0.95);
+      backdrop-filter: blur(20px);
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      z-index: 10;
+    }
+
+    .input-container {
+      flex: 1;
+      position: relative;
+    }
+
+    #input {
+      width: 100%;
+      padding: 10px 14px;
+      font-size: 14px;
+      line-height: 1.4;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      resize: none;
+      font-family: inherit;
+      background: rgba(255, 255, 255, 0.05);
+      color: white;
+      min-height: 44px;
+      max-height: 120px;
+      transition: all 0.2s;
+    }
+
+    #input:focus {
+      outline: none;
+      border-color: var(--accent-primary);
+      background: rgba(255, 255, 255, 0.08);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+
+    .btn-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 160px;
+    }
+
+    button {
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    #send-both {
+      background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+      color: white !important;
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+      border: none;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+
+    #send-both:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(59, 130, 246, 0.4);
+      filter: brightness(1.1);
+    }
+
+    #send-both:active {
+      transform: translateY(0);
+    }
+
+    .transfer-btn {
+      background: var(--glass-bg);
+      color: var(--text-dim);
+      font-size: 12px;
+      border: 1px solid var(--border-color);
+    }
+
+    .transfer-btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: white;
+      border-color: rgba(255, 255, 255, 0.3);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    #status-container {
+      position: absolute;
+      top: 10px;
+      right: 16px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(4px);
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
+      z-index: 100;
+      pointer-events: none;
+    }
+
+    #status {
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+
+    .pulse {
+      width: 6px;
+      height: 6px;
+      background: #10b981;
+      border-radius: 50%;
+      box-shadow: 0 0 0 rgba(16, 185, 129, 0.4);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0% {
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4);
+      }
+
+      70% {
+        box-shadow: 0 0 0 6px rgba(16, 185, 129, 0);
+      }
+
+      100% {
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div id="frames-container" data-layout="2">
+    <div class="frame-wrapper">
+      <div class="frame-header">
+        <div class="dot claude-dot"></div>
+        <select class="ai-selector" data-frame="frame-1">
+          <option value="https://claude.ai/new" selected>Claude</option>
+          <option value="https://gemini.google.com/app">Gemini</option>
+          <option value="https://chatgpt.com">ChatGPT</option>
+          <option value="https://grok.com">Grok</option>
+        </select>
+        <button class="read-response-btn" data-frame="frame-1" title="Leer última respuesta">🔍</button>
+        <div class="transfer-btn-container" data-source="frame-1"></div>
+      </div>
+      <iframe id="frame-1" src="https://claude.ai/new"></iframe>
+    </div>
+
+    <div class="frame-wrapper">
+      <div class="frame-header">
+        <div class="dot gemini-dot"></div>
+        <select class="ai-selector" data-frame="frame-2">
+          <option value="https://claude.ai/new">Claude</option>
+          <option value="https://gemini.google.com/app" selected>Gemini</option>
+          <option value="https://chatgpt.com">ChatGPT</option>
+          <option value="https://grok.com">Grok</option>
+        </select>
+        <button class="read-response-btn" data-frame="frame-2" title="Leer última respuesta">🔍</button>
+        <div class="transfer-btn-container" data-source="frame-2"></div>
+      </div>
+      <iframe id="frame-2" src="https://gemini.google.com/app"></iframe>
+    </div>
+
+    <!-- Frames extra para layouts de 3 y 4 -->
+    <div class="frame-wrapper extra-frame" data-frame-index="3">
+      <div class="frame-header">
+        <div class="dot chatgpt-dot" style="background: #10a37f;"></div>
+        <select class="ai-selector" data-frame="frame-3">
+          <option value="https://claude.ai/new">Claude</option>
+          <option value="https://gemini.google.com/app">Gemini</option>
+          <option value="https://chatgpt.com" selected>ChatGPT</option>
+          <option value="https://grok.com">Grok</option>
+        </select>
+        <button class="read-response-btn" data-frame="frame-3" title="Leer última respuesta">🔍</button>
+        <div class="transfer-btn-container" data-source="frame-3"></div>
+      </div>
+      <iframe id="frame-3" src="https://chatgpt.com"></iframe>
+    </div>
+
+    <div class="frame-wrapper extra-frame" data-frame-index="4">
+      <div class="frame-header">
+        <div class="dot grok-dot" style="background: #000;"></div>
+        <select class="ai-selector" data-frame="frame-4">
+          <option value="https://claude.ai/new">Claude</option>
+          <option value="https://gemini.google.com/app">Gemini</option>
+          <option value="https://chatgpt.com">ChatGPT</option>
+          <option value="https://grok.com" selected>Grok</option>
+        </select>
+        <button class="read-response-btn" data-frame="frame-4" title="Leer última respuesta">🔍</button>
+        <div class="transfer-btn-container" data-source="frame-4"></div>
+      </div>
+      <iframe id="frame-4" src="https://grok.com"></iframe>
+    </div>
+  </div>
+
+  <div id="controls">
+    <div class="layout-controls">
+      <button class="layout-btn active" data-layout="2" title="2 Columnas">
+        <span class="icon">❙❙</span>
+      </button>
+      <button class="layout-btn" data-layout="3" title="3 Columnas">
+        <span class="icon">❙❙❙</span>
+      </button>
+      <button class="layout-btn" data-layout="4" title="2x2 Grid">
+        <span class="icon">⊞</span>
+      </button>
+    </div>
+
+    <div class="input-container">
+      <textarea id="input" placeholder="Escribe tu prompt aquí..."></textarea>
+    </div>
+
+    <div class="btn-group">
+      <button id="send-both" style="height: 100%;">
+        <span>📤</span> Enviar a Timbas
+      </button>
+      <button id="debug-toggle" title="Alternar visibilidad de herramientas de extracción">Modo Debug: OFF</button>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="arena.js"></script>
+</body>
+
+</html>

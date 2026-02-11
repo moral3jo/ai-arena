@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="128" height="128" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#3B82F6;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#8B5CF6;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  <!-- Fondo redondeado suave -->
+  <rect width="120" height="120" x="4" y="4" rx="28" fill="#0F172A" />
+  <!-- Hexágono de IA -->
+  <path d="M64 28L92 44V76L64 92L36 76V44L64 28Z" stroke="url(#grad)" stroke-width="8" stroke-linejoin="round" fill="none" />
+  <!-- Núcleo central -->
+  <circle cx="64" cy="60" r="10" fill="white" />
+  <!-- Rayos de energía/conexión -->
+  <path d="M64 78V92 M40 46L30 40 M88 46L98 40" stroke="white" stroke-width="4" stroke-linecap="round" opacity="0.6" />
+</svg>
